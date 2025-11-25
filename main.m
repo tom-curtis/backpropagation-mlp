@@ -43,7 +43,7 @@ net.outputNodeIndices = 6;
 
 trainingData  = [0 1 1; 1 0 1];
 learningRate = 0.2;
-maxEpochs   = 100;
+maxEpochs   = 1;
 
 trainedNet = train_mlp(net, trainingData, learningRate, maxEpochs);
 
