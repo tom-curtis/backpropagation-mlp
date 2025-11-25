@@ -51,3 +51,17 @@ fprintf('\nFinal weights after training:\n');
 for c = 1:numel(trainedNet.connections)
     fprintf('w%d = %.6f\n', c, trainedNet.connections(c).weight);
 end
+
+manualWeights = [
+    0.108287;
+    0.066981;
+   -0.299638;
+    0.195099;
+    0.098019;
+    0.309681;
+    0.397178;
+    0.079937;
+    0.286671
+];
+
+verify_weights(trainedNet, manualWeights);
