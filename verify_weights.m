@@ -1,29 +1,104 @@
-function verify_weights(net, manualWeights)
-    matlabWeights = arrayfun(@(c) c.weight, net.connections).';
+function verify_weights(net, manualEdges)
+    fromManual    = manualEdges(:, 1);
+    toManual      = manualEdges(:, 2);
+    manualWeights = manualEdges(:, 3);
+    n             = size(manualEdges, 1);
 
-    absError  = abs(manualWeights - matlabWeights);
+    fromAll = arrayfun(@(c) c.fromNode, net.connections);
+    toAll   = arrayfun(@(c) c.toNode,   net.connections);
 
-    fprintf('\n=== Verification of MATLAB vs Manual Weight Updates ===\n\n');
-    fprintf('    Weight   Manual\t   MATLAB\t AbsError\n');
-    fprintf('    -----------------------------------------------\n');
-    for i = 1:length(manualWeights)
-        fprintf('    w%-2d     %.6f\t%.6f\t%.6f\n', ...
-            i, manualWeights(i), matlabWeights(i), absError(i));
+    matlabWeights = zeros(n,1);
+
+    for i = 1:n
+        f = fromManual(i);
+        t = toManual(i);
+
+        idx = find(fromAll == f & toAll == t, 1);
+
+        if isempty(idx)
+            error('verify_weights:ConnectionNotFound', ...
+                'No connection found for edge %d -> %d (row %d).', f, t, i);
+        end
+
+        matlabWeights(i) = net.connections(idx).weight;
     end
 
-    figure;
-    subplot(1,2,1);
-    bar([manualWeights(:), matlabWeights(:)]);
-    title('Manual vs MATLAB Weights');
-    xlabel('Weight Index (w1..w9)');
-    ylabel('Weight Value');
-    legend('Manual', 'MATLAB', 'Location', 'best');
-    grid on;
+    absError  = abs(manualWeights - matlabWeights);
+    diffError = matlabWeights - manualWeights;
 
-    subplot(1,2,2);
-    stem(absError, 'LineWidth', 1.5);
-    title('Absolute Error |Manual - MATLAB|');
-    xlabel('Weight Index (w1..w9)');
-    ylabel('Absolute Error');
+    fprintf('\n=== Verification of MATLAB vs Manual Weight Updates ===\n\n');
+    fprintf('    Edge   From  To    Manual\t   MATLAB\t  Diff\t      |Diff|\n');
+    fprintf('    ---------------------------------------------------------------------\n');
+    for i = 1:n
+        fprintf('    w%-2d   %3d  %3d   %.6f\t%.6f\t% .6e\t%.6e\n', ...
+            i, fromManual(i), toManual(i), ...
+            manualWeights(i), matlabWeights(i), diffError(i), absError(i));
+    end
+
+    edgeLabels = arrayfun(@(k) sprintf('w%d', k), 1:n, 'UniformOutput', false);
+
+    figure('Name','Weight Verification','Color','w');
+    t = tiledlayout(2,2, 'TileSpacing','compact', 'Padding','compact');
+    title(t, 'Manual vs MATLAB Backprop Weights');
+
+    nexttile;
+    hold on;
+    plot(1:n, manualWeights, 'o-', 'LineWidth', 1.5);
+    plot(1:n, matlabWeights, 's--', 'LineWidth', 1.5);
+    hold off;
     grid on;
+    xlim([0.5, n + 0.5]);
+    xticks(1:n);
+    xticklabels(edgeLabels);
+    xlabel('Edge (w1..wN)');
+    ylabel('Weight value');
+    legend('Manual', 'MATLAB', 'Location', 'best');
+    title('Weights per Edge');
+
+    nexttile;
+    bar(1:n, absError);
+    grid on;
+    xlim([0.5, n + 0.5]);
+    xticks(1:n);
+    xticklabels(edgeLabels);
+    xlabel('Edge (w1..wN)');
+    ylabel('|Manual - MATLAB|');
+    title('Absolute Error per Edge');
+
+    if n <= 12
+        hold on;
+        for k = 1:n
+            text(k, absError(k), sprintf('%.1e', absError(k)), ...
+                'HorizontalAlignment','center', ...
+                'VerticalAlignment','bottom', ...
+                'FontSize',8);
+        end
+        hold off;
+    end
+
+    nexttile;
+    stem(1:n, diffError, 'LineWidth', 1.2, 'Marker','none');
+    hold on;
+    yline(0, '-', 'Zero');
+    hold off;
+    grid on;
+    xlim([0.5, n + 0.5]);
+    xticks(1:n);
+    xticklabels(edgeLabels);
+    xlabel('Edge (w1..wN)');
+    ylabel('MATLAB - Manual');
+    title('Signed Difference per Edge');
+
+    maxDiff = max(abs(diffError));
+    if maxDiff > 0
+        ylim(1.1 * [-maxDiff, maxDiff]);
+    end
+
+    nexttile;
+    histogram(absError, max(3, min(10, n)));
+    grid on;
+    xlabel('|Manual - MATLAB|');
+    ylabel('Count');
+    title('Distribution of Absolute Errors');
+
 end

@@ -20,7 +20,7 @@ function net = train_mlp(net, trainingData, learningRate, epochs)
 
                     z = 0;
                     for cIdx = node.incomingConnections
-                        conn     = net.connections(cIdx);
+                        conn = net.connections(cIdx);
                         fromNode = net.nodes(conn.fromNode);
                         z = z + fromNode.activation * conn.weight;
                     end
@@ -36,6 +36,7 @@ function net = train_mlp(net, trainingData, learningRate, epochs)
                 for j = nodeIndices
                     node = net.nodes(j);
 
+                    % Output layer
                     if L == numLayers
                         error = t - node.activation;
                         deriv = node.activationFunction.applyDerivative(node.activation);
